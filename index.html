@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#3a0f24">
+<title>Budeš se mnou mít rande? 💌</title>
+
+<!-- Google Fonts: Fraunces (romantický serif pro nadpisy) + Quicksand (jemný zaoblený sans pro text) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500;1,600&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================
+   DESIGN TOKENY
+   Paleta: hluboká vínová noc -> jemná růžová, jako zamilovaný dopis
+   psaný při svíčkách. Jeden podpisový prvek = "vosková pečeť"
+   na potvrzovacím tlačítku a v souhrnu.
+   ============================================================ */
+:root{
+  --bg-deep:   #2a0a1c;   /* hluboká vínová - noční obloha */
+  --bg-mid:    #55163a;   /* vínová střední */
+  --bg-warm:   #8c2f52;   /* teplá růžová záře */
+  --pink-soft: #ffd7e3;   /* jemná pudrová růžová */
+  --pink-accent:#ff8fab;  /* sytější růžová akcent */
+  --rose-line: #e8b4c8;   /* jemné linky / bordery */
+  --gold:      #f3c98d;   /* teplé zlaté třpytky */
+  --ink:       #fff6f2;   /* světlý text */
+  --ink-dim:   rgba(255,246,242,.72);
+  --glass:     rgba(255,255,255,.10);
+  --glass-2:   rgba(255,255,255,.16);
+  --glass-brd: rgba(255,255,255,.30);
+  --shadow-lg: 0 25px 60px -15px rgba(20,4,14,.65);
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Quicksand', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+*{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+
+html,body{
+  height:100%;
+  overscroll-behavior:none;
+}
+
+body{
+  font-family:var(--font-body);
+  color:var(--ink);
+  min-height:100vh;
+  min-height:100dvh;
+  background:
+    radial-gradient(120% 90% at 50% -10%, var(--bg-warm) 0%, transparent 55%),
+    radial-gradient(140% 100% at 85% 110%, var(--bg-mid) 0%, transparent 60%),
+    linear-gradient(160deg, var(--bg-deep) 0%, var(--bg-mid) 55%, var(--bg-deep) 100%);
+  background-attachment:fixed;
+  overflow-x:hidden;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+}
+
+/* jemný textur-šum, aby pozadí nepůsobilo ploše digitálně */
+body::before{
+  content:"";
+  position:fixed; inset:0;
+  background-image:radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px);
+  background-size:3px 3px;
+  opacity:.5;
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ============================================================
+   AMBIENTNÍ PLOVOUCÍ SRDÍČKA NA POZADÍ
+   ============================================================ */
+#hearts-bg{
+  position:fixed; inset:0;
+  pointer-events:none;
+  overflow:hidden;
+  z-index:1;
+}
+.floating-heart{
+  position:absolute;
+  bottom:-10%;
+  font-size:18px;
+  opacity:0;
+  animation:floatUp linear forwards;
+  filter:drop-shadow(0 0 6px rgba(255,143,171,.5));
+  will-change:transform, opacity;
+}
+@keyframes floatUp{
+  0%{ transform:translateY(0) translateX(0) rotate(0deg) scale(.7); opacity:0; }
+  10%{ opacity:.85; }
+  85%{ opacity:.6; }
+  100%{ transform:translateY(-115vh) translateX(var(--drift,20px)) rotate(25deg) scale(1.1); opacity:0; }
+}
+
+/* ============================================================
+   LAYOUT / APP SHELL
+   ============================================================ */
+#app{
+  position:relative;
+  z-index:2;
+  width:100%;
+  max-width:460px;
+  min-height:100vh;
+  min-height:100dvh;
+  padding:calc(28px + var(--safe-top)) 20px calc(32px + var(--safe-bottom));
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+
+.screen{
+  width:100%;
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  gap:18px;
+}
+.screen.active{
+  display:flex;
+  animation:screenIn .55s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes screenIn{
+  from{ opacity:0; transform:translateY(18px) scale(.98); }
+  to{ opacity:1; transform:translateY(0) scale(1); }
+}
+.screen.leaving{
+  animation:screenOut .35s cubic-bezier(.4,0,1,1) both;
+}
+@keyframes screenOut{
+  to{ opacity:0; transform:translateY(-14px) scale(.97); }
+}
+
+/* Glassmorphism karta - hlavní stavební prvek */
+.card{
+  width:100%;
+  background:var(--glass);
+  border:1px solid var(--glass-brd);
+  border-radius:28px;
+  backdrop-filter:blur(20px) saturate(140%);
+  -webkit-backdrop-filter:blur(20px) saturate(140%);
+  box-shadow:var(--shadow-lg);
+  padding:30px 24px;
+  position:relative;
+  overflow:hidden;
+}
+.card::after{
+  /* jemný lesk v horní části karty */
+  content:"";
+  position:absolute; top:0; left:0; right:0; height:1px;
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent);
+}
+
+/* ============================================================
+   ÚVODNÍ OBRAZOVKA - OTÁZKA
+   ============================================================ */
+.pulse-heart{
+  font-size:54px;
+  animation:pulseHeart 1.8s ease-in-out infinite;
+  filter:drop-shadow(0 4px 18px rgba(255,143,171,.55));
+}
+@keyframes pulseHeart{
+  0%,100%{ transform:scale(1); }
+  50%{ transform:scale(1.14); }
+}
+
+.eyebrow{
+  font-family:var(--font-body);
+  font-size:13px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--gold);
+  font-weight:600;
+  margin-top:6px;
+}
+
+.question-title{
+  font-family:var(--font-display);
+  font-style:italic;
+  font-weight:600;
+  font-size:clamp(28px, 8vw, 34px);
+  line-height:1.25;
+  text-align:center;
+  color:var(--ink);
+  text-shadow:0 2px 20px rgba(0,0,0,.25);
+}
+
+.question-sub{
+  font-size:15px;
+  color:var(--ink-dim);
+  text-align:center;
+  max-width:280px;
+}
+
+/* Kontejner tlačítek Ano/Ne - relativní, aby "Ne" mělo prostor utíkat */
+.choice-zone{
+  position:relative;
+  width:100%;
+  min-height:260px;
+  margin-top:12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:16px;
+}
+
+.btn{
+  font-family:var(--font-body);
+  font-weight:700;
+  font-size:17px;
+  border:none;
+  border-radius:999px;
+  cursor:pointer;
+  transition:transform .18s cubic-bezier(.34,1.56,.64,1), box-shadow .18s ease;
+  -webkit-user-select:none; user-select:none;
+}
+.btn:active{ transform:scale(.94); }
+
+.btn-yes{
+  padding:18px 34px;
+  background:linear-gradient(135deg, var(--pink-accent), #ff5f8f);
+  color:#fff;
+  box-shadow:0 12px 30px -8px rgba(255,95,143,.65);
+  animation:yesGrow 2.4s ease-in-out infinite;
+  position:relative;
+  z-index:3;
+}
+@keyframes yesGrow{
+  0%,100%{ transform:scale(1); }
+  50%{ transform:scale(1.045); }
+}
+
+.btn-no{
+  padding:14px 24px;
+  background:var(--glass-2);
+  color:var(--ink);
+  border:1px solid var(--glass-brd);
+  position:fixed; /* umožní utíkat kamkoliv po obrazovce */
+  z-index:5;
+  transition:top .28s cubic-bezier(.34,1.56,.64,1), left .28s cubic-bezier(.34,1.56,.64,1), transform .18s ease;
+  white-space:nowrap;
+}
+
+.dodge-toast{
+  position:fixed;
+  left:50%;
+  bottom:calc(26px + var(--safe-bottom));
+  transform:translateX(-50%) translateY(10px);
+  background:var(--glass-2);
+  border:1px solid var(--glass-brd);
+  backdrop-filter:blur(16px);
+  padding:12px 20px;
+  border-radius:18px;
+  font-size:14px;
+  font-weight:600;
+  color:var(--ink);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .25s ease, transform .25s ease;
+  z-index:6;
+  max-width:88%;
+  text-align:center;
+}
+.dodge-toast.show{
+  opacity:1;
+  transform:translateX(-50%) translateY(0);
+}
+
+/* ============================================================
+   PROGRESS DOTS (skutečná sekvence kroků plánování)
+   ============================================================ */
+.progress{
+  display:flex;
+  gap:8px;
+  margin-bottom:4px;
+}
+.progress span{
+  width:8px; height:8px; border-radius:50%;
+  background:rgba(255,255,255,.25);
+  transition:all .3s ease;
+}
+.progress span.done{ background:var(--gold); width:8px; }
+.progress span.current{ background:var(--pink-accent); width:22px; border-radius:6px; }
+
+.step-header{
+  text-align:center;
+  margin-bottom:4px;
+}
+.step-kicker{
+  font-size:12px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--gold);
+  font-weight:700;
+}
+.step-title{
+  font-family:var(--font-display);
+  font-style:italic;
+  font-size:24px;
+  font-weight:600;
+  margin-top:4px;
+}
+
+/* ============================================================
+   KALENDÁŘ
+   ============================================================ */
+.calendar-nav{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:14px;
+}
+.calendar-nav button{
+  background:var(--glass-2);
+  border:1px solid var(--glass-brd);
+  color:var(--ink);
+  width:36px; height:36px;
+  border-radius:12px;
+  font-size:16px;
+  cursor:pointer;
+}
+.calendar-nav button:disabled{ opacity:.25; cursor:default; }
+.calendar-month{
+  font-family:var(--font-display);
+  font-style:italic;
+  font-size:18px;
+  font-weight:600;
+}
+.weekdays, .days{
+  display:grid;
+  grid-template-columns:repeat(7, 1fr);
+  gap:6px;
+  text-align:center;
+}
+.weekdays span{
+  font-size:11px;
+  color:var(--ink-dim);
+  font-weight:600;
+  padding-bottom:4px;
+}
+.day{
+  aspect-ratio:1/1;
+  display:flex; align-items:center; justify-content:center;
+  border-radius:12px;
+  font-size:14px;
+  font-weight:600;
+  color:var(--ink);
+  cursor:pointer;
+  background:rgba(255,255,255,.05);
+  transition:transform .15s ease, background .2s ease;
+}
+.day.empty{ visibility:hidden; cursor:default; }
+.day.past{ opacity:.25; cursor:not-allowed; }
+.day.today::after{
+  content:"";
+  display:block;
+  width:4px; height:4px; border-radius:50%;
+  background:var(--gold);
+  margin-top:2px;
+}
+.day:not(.past):not(.empty):active{ transform:scale(.88); }
+.day.selected{
+  background:linear-gradient(135deg, var(--pink-accent), #ff5f8f);
+  color:#fff;
+  box-shadow:0 8px 18px -6px rgba(255,95,143,.6);
+  transform:scale(1.05);
+}
+
+/* ============================================================
+   VÝBĚR ČASU — VOLNÝ VÝBĚR (native time input) + RYCHLÉ VOLBY
+   ============================================================ */
+.time-display{
+  text-align:center;
+  font-family:var(--font-display);
+  font-style:italic;
+  font-weight:600;
+  font-size:15px;
+  color:var(--ink-dim);
+  margin-bottom:14px;
+  transition:color .2s ease;
+}
+.time-display.picked{
+  color:var(--gold);
+}
+
+/* Skutečný <input type="time"> - umožňuje zvolit libovolný čas,
+   ale je stylovaný, aby vypadal jako součást appky, ne jako
+   obyčejný formulářový prvek. */
+.time-input{
+  width:100%;
+  padding:22px 16px;
+  margin-bottom:18px;
+  border-radius:20px;
+  border:1px solid var(--glass-brd);
+  background:rgba(255,255,255,.08);
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-weight:700;
+  font-size:32px;
+  text-align:center;
+  letter-spacing:.02em;
+  outline:none;
+  transition:box-shadow .2s ease, border-color .2s ease;
+  color-scheme:dark;
+}
+.time-input:focus{
+  border-color:var(--pink-accent);
+  box-shadow:0 0 0 4px rgba(255,143,171,.2);
+}
+/* povětšit klikací plochu vestavěné ikonky hodin na iOS/Android */
+.time-input::-webkit-calendar-picker-indicator{
+  filter:invert(1);
+  opacity:.75;
+  transform:scale(1.3);
+  cursor:pointer;
+}
+
+.time-hint{
+  text-align:center;
+  font-size:12px;
+  color:var(--ink-dim);
+  margin-bottom:10px;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  font-weight:600;
+}
+
+.time-grid{
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:10px;
+  width:100%;
+}
+.time-pill{
+  padding:14px 8px;
+  text-align:center;
+  border-radius:16px;
+  background:rgba(255,255,255,.06);
+  border:1px solid var(--glass-brd);
+  font-weight:700;
+  font-size:15px;
+  cursor:pointer;
+  transition:transform .15s ease, background .2s ease, box-shadow .2s ease;
+}
+.time-pill:active{ transform:scale(.92); }
+.time-pill.selected{
+  background:linear-gradient(135deg, var(--pink-accent), #ff5f8f);
+  box-shadow:0 8px 18px -6px rgba(255,95,143,.6);
+}
+
+/* ============================================================
+   VÝBĚR AKTIVITY - KARTY
+   ============================================================ */
+.activity-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  width:100%;
+  max-height:52vh;
+  overflow-y:auto;
+  padding:2px;
+  scrollbar-width:none;
+}
+.activity-grid::-webkit-scrollbar{ display:none; }
+.activity-card{
+  background:rgba(255,255,255,.06);
+  border:1px solid var(--glass-brd);
+  border-radius:20px;
+  padding:16px 10px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  cursor:pointer;
+  transition:transform .16s cubic-bezier(.34,1.56,.64,1), background .2s ease, box-shadow .2s ease;
+}
+.activity-card .emoji{ font-size:28px; }
+.activity-card .label{ font-size:13px; font-weight:600; text-align:center; }
+.activity-card:active{ transform:scale(.93); }
+.activity-card.selected{
+  background:linear-gradient(150deg, rgba(255,143,171,.35), rgba(255,95,143,.2));
+  border-color:var(--pink-accent);
+  box-shadow:0 10px 22px -8px rgba(255,95,143,.5);
+  transform:scale(1.03);
+}
+.activity-card.selected .emoji{ animation:popEmoji .35s ease; }
+@keyframes popEmoji{
+  0%{ transform:scale(1); }
+  50%{ transform:scale(1.35) rotate(-6deg); }
+  100%{ transform:scale(1); }
+}
+
+/* ============================================================
+   NAVIGACE MEZI KROKY
+   ============================================================ */
+.step-nav{
+  display:flex;
+  gap:10px;
+  width:100%;
+  margin-top:6px;
+}
+.btn-secondary{
+  flex:0 0 auto;
+  padding:15px 18px;
+  background:transparent;
+  border:1px solid var(--glass-brd);
+  color:var(--ink-dim);
+  border-radius:16px;
+  font-family:var(--font-body);
+  font-weight:600;
+  font-size:14px;
+  cursor:pointer;
+}
+.btn-primary{
+  flex:1;
+  padding:15px 18px;
+  border:none;
+  border-radius:16px;
+  background:linear-gradient(135deg, var(--pink-accent), #ff5f8f);
+  color:#fff;
+  font-family:var(--font-body);
+  font-weight:700;
+  font-size:15px;
+  cursor:pointer;
+  box-shadow:0 10px 24px -8px rgba(255,95,143,.55);
+  transition:transform .16s ease, opacity .2s ease;
+}
+.btn-primary:disabled{
+  opacity:.35;
+  box-shadow:none;
+  cursor:not-allowed;
+}
+.btn-primary:not(:disabled):active{ transform:scale(.96); }
+
+/* ============================================================
+   FINÁLNÍ POTVRZENÍ - "VOSKOVÁ PEČEŤ" (signature prvek)
+   ============================================================ */
+.seal-wrap{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:22px;
+  margin-top:6px;
+}
+.seal-btn{
+  width:172px; height:172px;
+  border-radius:50%;
+  border:none;
+  cursor:pointer;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255,255,255,.55), transparent 45%),
+    radial-gradient(circle at 65% 75%, #ff3d68, #b8123f 70%);
+  box-shadow:
+    0 18px 40px -10px rgba(184,18,63,.65),
+    inset 0 2px 8px rgba(255,255,255,.4),
+    inset 0 -10px 18px rgba(0,0,0,.25);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  color:#fff;
+  font-family:var(--font-body);
+  transition:transform .12s ease;
+  position:relative;
+}
+.seal-btn .seal-heart{ font-size:44px; filter:drop-shadow(0 2px 6px rgba(0,0,0,.25)); }
+.seal-btn .seal-text{ font-size:13px; font-weight:700; letter-spacing:.04em; }
+.seal-btn:active{ transform:scale(.92); }
+.seal-btn.stamping{ animation:stampPress .5s cubic-bezier(.36,0,.66,-0.56) both; }
+@keyframes stampPress{
+  0%{ transform:scale(1); }
+  40%{ transform:scale(.8) rotate(-6deg); }
+  70%{ transform:scale(1.12) rotate(3deg); }
+  100%{ transform:scale(1) rotate(0deg); }
+}
+.seal-caption{
+  font-size:13px;
+  color:var(--ink-dim);
+  text-align:center;
+  max-width:230px;
+}
+
+/* ============================================================
+   SUMMARY / SOUHRN
+   ============================================================ */
+.summary-heart{
+  font-size:40px;
+  animation:pulseHeart 2s ease-in-out infinite;
+}
+.summary-msg{
+  font-family:var(--font-display);
+  font-style:italic;
+  font-weight:600;
+  font-size:22px;
+  text-align:center;
+  line-height:1.4;
+  min-height:60px;
+}
+.summary-list{
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.summary-row{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  background:rgba(255,255,255,.06);
+  border:1px solid var(--glass-brd);
+  border-radius:16px;
+  padding:14px 16px;
+}
+.summary-row .ico{ font-size:22px; }
+.summary-row .txt{ display:flex; flex-direction:column; }
+.summary-row .txt small{ color:var(--ink-dim); font-size:11px; text-transform:uppercase; letter-spacing:.08em; font-weight:700; }
+.summary-row .txt strong{ font-size:16px; font-weight:700; margin-top:2px; }
+
+.seal-stamp-mini{
+  position:absolute;
+  top:14px; right:14px;
+  width:44px; height:44px;
+  border-radius:50%;
+  background:radial-gradient(circle at 32% 28%, rgba(255,255,255,.5), transparent 45%), radial-gradient(circle at 65% 75%, #ff3d68, #b8123f 70%);
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px;
+  box-shadow:0 6px 14px -4px rgba(184,18,63,.6);
+}
+
+.footnote{
+  font-size:12px;
+  color:var(--ink-dim);
+  text-align:center;
+  margin-top:4px;
+}
+
+/* ============================================================
+   KONFETY + BURST SRDÍČEK
+   ============================================================ */
+#effects-layer{
+  position:fixed; inset:0;
+  pointer-events:none;
+  z-index:50;
+  overflow:hidden;
+}
+.confetti-piece{
+  position:absolute;
+  top:-5%;
+  border-radius:2px;
+  animation:confettiFall linear forwards;
+  will-change:transform, opacity;
+}
+@keyframes confettiFall{
+  0%{ transform:translateY(0) rotate(0deg); opacity:1; }
+  100%{ transform:translateY(110vh) rotate(600deg); opacity:.9; }
+}
+.burst-heart{
+  position:absolute;
+  font-size:22px;
+  opacity:0;
+  animation:burstOut .9s ease-out forwards;
+}
+@keyframes burstOut{
+  0%{ transform:translate(0,0) scale(.3); opacity:1; }
+  100%{ transform:translate(var(--bx,0), var(--by,-120px)) scale(1.2); opacity:0; }
+}
+
+/* Jemné zvětšení celé obrazovky při "Ano" */
+.screen-flash{
+  animation:screenFlash .7s ease;
+}
+@keyframes screenFlash{
+  0%{ transform:scale(1); }
+  35%{ transform:scale(1.035); }
+  100%{ transform:scale(1); }
+}
+
+/* Ohled na sníženou animaci */
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; }
+}
+
+/* Menší mobily - jistota, že se vejde vše bez scrollu */
+@media (max-height:680px){
+  .card{ padding:22px 18px; }
+  .pulse-heart{ font-size:44px; }
+  .question-title{ font-size:24px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Vrstva ambientních plovoucích srdíček na pozadí -->
+<div id="hearts-bg" aria-hidden="true"></div>
+
+<div id="app">
+
+  <!-- ============================================================
+       KROK 0 — ÚVODNÍ OTÁZKA
+  ============================================================ -->
+  <section class="screen active" id="screen-question">
+    <div class="card" style="text-align:center;">
+      <div class="pulse-heart">❤️</div>
+      <p class="eyebrow">Pro tebe</p>
+      <h1 class="question-title">Mám pro tebe<br>jednu otázku&hellip;</h1>
+      <p class="question-title" style="font-size:20px; margin-top:4px;">„Budeš se mnou mít rande?“ 🥹</p>
+    </div>
+
+    <div class="choice-zone" id="choiceZone">
+      <button class="btn btn-yes" id="btnYes">❤️ Ano</button>
+      <button class="btn btn-no" id="btnNo">💔 Ne</button>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       KROK 1 — VÝBĚR DATA
+  ============================================================ -->
+  <section class="screen" id="screen-date">
+    <div class="progress" id="progressDots"></div>
+    <div class="step-header">
+      <div class="step-kicker">Krok 1 z 3</div>
+      <div class="step-title">📅 Vyber datum</div>
+    </div>
+    <div class="card">
+      <div class="calendar-nav">
+        <button id="prevMonth" aria-label="Předchozí měsíc">‹</button>
+        <span class="calendar-month" id="calMonthLabel"></span>
+        <button id="nextMonth" aria-label="Další měsíc">›</button>
+      </div>
+      <div class="weekdays">
+        <span>Po</span><span>Út</span><span>St</span><span>Čt</span><span>Pá</span><span>So</span><span>Ne</span>
+      </div>
+      <div class="days" id="calDays"></div>
+    </div>
+    <div class="step-nav">
+      <button class="btn-secondary" id="dateBack">Zpět</button>
+      <button class="btn-primary" id="dateNext" disabled>Pokračovat →</button>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       KROK 2 — VÝBĚR ČASU
+  ============================================================ -->
+  <section class="screen" id="screen-time">
+    <div class="progress" id="progressDots2"></div>
+    <div class="step-header">
+      <div class="step-kicker">Krok 2 z 3</div>
+      <div class="step-title">🕒 Vyber čas</div>
+    </div>
+    <div class="card">
+      <div class="time-display" id="timeDisplay">Vyber svůj čas ✨</div>
+      <input type="time" class="time-input" id="timeInput" step="300">
+      <p class="time-hint">nebo rychlá volba:</p>
+      <div class="time-grid" id="timeGrid"></div>
+    </div>
+    <div class="step-nav">
+      <button class="btn-secondary" id="timeBack">Zpět</button>
+      <button class="btn-primary" id="timeNext" disabled>Pokračovat →</button>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       KROK 3 — VÝBĚR AKTIVITY
+  ============================================================ -->
+  <section class="screen" id="screen-activity">
+    <div class="progress" id="progressDots3"></div>
+    <div class="step-header">
+      <div class="step-kicker">Krok 3 z 3</div>
+      <div class="step-title">✨ Co budeme dělat?</div>
+    </div>
+    <div class="card">
+      <div class="activity-grid" id="activityGrid"></div>
+    </div>
+    <div class="step-nav">
+      <button class="btn-secondary" id="actBack">Zpět</button>
+      <button class="btn-primary" id="actNext" disabled>Pokračovat →</button>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       KROK 4 — FINÁLNÍ POTVRZENÍ (vosková pečeť)
+  ============================================================ -->
+  <section class="screen" id="screen-confirm">
+    <div class="card" style="text-align:center;">
+      <p class="eyebrow">Poslední krok</p>
+      <h2 class="step-title" style="margin-bottom:2px;">Vše je připraveno</h2>
+      <p class="question-sub" style="margin:6px auto 0;">Stiskni srdce a zpečeť naše rande 💌</p>
+    </div>
+    <div class="seal-wrap">
+      <button class="seal-btn" id="sealBtn">
+        <span class="seal-heart">❤️</span>
+        <span class="seal-text">POTVRDIT</span>
+      </button>
+      <p class="seal-caption">❤️ Potvrdit naše rande</p>
+    </div>
+    <button class="btn-secondary" id="confirmBack" style="margin-top:4px;">Upravit výběr</button>
+  </section>
+
+  <!-- ============================================================
+       KROK 5 — SOUHRN
+  ============================================================ -->
+  <section class="screen" id="screen-summary">
+    <div class="summary-heart">💖</div>
+    <p class="summary-msg" id="summaryMsg"></p>
+    <div class="card" style="position:relative;">
+      <div class="seal-stamp-mini">❤️</div>
+      <div class="summary-list">
+        <div class="summary-row">
+          <span class="ico">📅</span>
+          <div class="txt"><small>Datum</small><strong id="sumDate">—</strong></div>
+        </div>
+        <div class="summary-row">
+          <span class="ico">🕒</span>
+          <div class="txt"><small>Čas</small><strong id="sumTime">—</strong></div>
+        </div>
+        <div class="summary-row">
+          <span class="ico">❤️</span>
+          <div class="txt"><small>Aktivita</small><strong id="sumActivity">—</strong></div>
+        </div>
+      </div>
+    </div>
+    <p class="footnote">Náš plán je bezpečně uložen na tomto telefonu 🤍</p>
+    <button class="btn-secondary" id="restartBtn">Naplánovat znovu</button>
+  </section>
+
+</div>
+
+<!-- Vrstva pro konfety a burst srdíček -->
+<div id="effects-layer" aria-hidden="true"></div>
+<!-- Toast bublina pro vtipné hlášky u tlačítka "Ne" -->
+<div class="dodge-toast" id="dodgeToast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ==========================================================
+     0) ÚLOŽIŠTĚ — LocalStorage s bezpečným fallbackem do paměti.
+     (Když LocalStorage není dostupné - např. v náhledu editoru -
+     data se uloží jen do paměti pro danou relaci a appka dál
+     funguje bez chyby.)
+  ========================================================== */
+  const memoryStore = {};
+  const storage = {
+    set(key, value){
+      try{ localStorage.setItem(key, JSON.stringify(value)); }
+      catch(e){ memoryStore[key] = value; }
+    },
+    get(key){
+      try{
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : (memoryStore[key] ?? null);
+      }catch(e){ return memoryStore[key] ?? null; }
+    }
+  };
+
+  /* Jemná vibrace, pokud ji telefon podporuje */
+  function vibe(ms){
+    if(navigator.vibrate){ try{ navigator.vibrate(ms); }catch(e){} }
+  }
+
+  /* ==========================================================
+     1) AMBIENTNÍ PLOVOUCÍ SRDÍČKA NA POZADÍ
+  ========================================================== */
+  const heartsBg = document.getElementById('hearts-bg');
+  const heartEmojis = ['❤️','💕','💖','🩷','💗'];
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function spawnFloatingHeart(){
+    if(reduceMotion) return;
+    const el = document.createElement('span');
+    el.className = 'floating-heart';
+    el.textContent = heartEmojis[Math.floor(Math.random()*heartEmojis.length)];
+    const left = Math.random()*100;
+    const duration = 9 + Math.random()*7;
+    const size = 14 + Math.random()*16;
+    const drift = (Math.random()*80 - 40) + 'px';
+    el.style.left = left + 'vw';
+    el.style.fontSize = size + 'px';
+    el.style.animationDuration = duration + 's';
+    el.style.setProperty('--drift', drift);
+    heartsBg.appendChild(el);
+    setTimeout(()=> el.remove(), duration*1000 + 200);
+  }
+  setInterval(spawnFloatingHeart, 1400);
+  for(let i=0;i<4;i++) setTimeout(spawnFloatingHeart, i*450);
+
+  /* ==========================================================
+     2) NAVIGACE MEZI OBRAZOVKAMI
+  ========================================================== */
+  const screens = {
+    question: document.getElementById('screen-question'),
+    date: document.getElementById('screen-date'),
+    time: document.getElementById('screen-time'),
+    activity: document.getElementById('screen-activity'),
+    confirm: document.getElementById('screen-confirm'),
+    summary: document.getElementById('screen-summary'),
+  };
+
+  function goTo(name){
+    const current = document.querySelector('.screen.active');
+    const next = screens[name];
+    if(current === next) return;
+    if(current){
+      current.classList.add('leaving');
+      current.classList.remove('active');
+      setTimeout(()=> current.classList.remove('leaving'), 350);
+    }
+    next.classList.add('active');
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  /* Aktualizace tří sad progress-dots (jeden na krok, kvůli jednoduchosti) */
+  function renderProgress(containerId, activeIndex){
+    const el = document.getElementById(containerId);
+    el.innerHTML = '';
+    for(let i=0;i<3;i++){
+      const dot = document.createElement('span');
+      if(i < activeIndex) dot.classList.add('done');
+      else if(i === activeIndex) dot.classList.add('current');
+      el.appendChild(dot);
+    }
+  }
+  renderProgress('progressDots', 0);
+  renderProgress('progressDots2', 1);
+  renderProgress('progressDots3', 2);
+
+  /* ==========================================================
+     3) TLAČÍTKO "NE" — UTÍKÁ A ŠKÁDLÍ
+  ========================================================== */
+  const btnNo = document.getElementById('btnNo');
+  const btnYes = document.getElementById('btnYes');
+  const dodgeToast = document.getElementById('dodgeToast');
+  const dodgeMessages = [
+    '😂 To si asi nemyslela...',
+    '🥺 Opravdu?',
+    '😏 Nemáš jinou volbu než ANO.',
+    '❤️ Zkus to znovu.',
+    '😁 Stejně tě nepustím.',
+    '🙈 Ne ne ne, to nepůjde.',
+    '💫 Utíkám, chytej mě!',
+    '😜 Zkus to jinou rukou.'
+  ];
+  let toastTimer = null;
+
+  function showDodgeMessage(){
+    const msg = dodgeMessages[Math.floor(Math.random()*dodgeMessages.length)];
+    dodgeToast.textContent = msg;
+    dodgeToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=> dodgeToast.classList.remove('show'), 1400);
+  }
+
+  function dodgeButton(){
+    const margin = 70;
+    const btnW = btnNo.offsetWidth || 110;
+    const btnH = btnNo.offsetHeight || 48;
+    const maxX = Math.max(window.innerWidth - btnW - margin, margin);
+    const maxY = Math.max(window.innerHeight - btnH - margin - 90, margin + 120);
+    const x = margin/2 + Math.random()*(maxX - margin/2);
+    const y = 100 + Math.random()*(maxY - 100);
+    btnNo.style.left = x + 'px';
+    btnNo.style.top = y + 'px';
+    showDodgeMessage();
+    vibe(15);
+  }
+
+  // Zpočátku umísti tlačítko vedle "Ano" v přirozené pozici
+  function placeInitialNo(){
+    const rect = btnYes.getBoundingClientRect();
+    btnNo.style.top = (rect.top) + 'px';
+    btnNo.style.left = (rect.right + 16) + 'px';
+    // pokud by přeteklo z obrazovky, přesuň pod tlačítko Ano
+    requestAnimationFrame(()=>{
+      const noRect = btnNo.getBoundingClientRect();
+      if(noRect.right > window.innerWidth - 12){
+        btnNo.style.left = (rect.left) + 'px';
+        btnNo.style.top = (rect.bottom + 14) + 'px';
+      }
+    });
+  }
+  window.addEventListener('load', placeInitialNo);
+  window.addEventListener('resize', ()=>{
+    if(screens.question.classList.contains('active')) placeInitialNo();
+  });
+
+  // Útěk při najetí (myš / prst) i při pokusu o klik
+  ['pointerenter','pointerdown','click','touchstart'].forEach(evt=>{
+    btnNo.addEventListener(evt, function(e){
+      e.preventDefault();
+      dodgeButton();
+    }, {passive:false});
+  });
+
+  /* ==========================================================
+     4) TLAČÍTKO "ANO" — OSLAVA
+  ========================================================== */
+  btnYes.addEventListener('click', function(){
+    vibe([20,40,20]);
+    launchConfetti();
+    burstHearts(window.innerWidth/2, window.innerHeight/2, 18);
+    document.getElementById('app').classList.add('screen-flash');
+    setTimeout(()=> document.getElementById('app').classList.remove('screen-flash'), 700);
+    setTimeout(()=> goTo('date'), 450);
+  });
+
+  /* ==========================================================
+     5) KONFETY + BURST SRDÍČEK (vlastní lehká implementace)
+  ========================================================== */
+  const effectsLayer = document.getElementById('effects-layer');
+  const confettiColors = ['#ff8fab','#ff5f8f','#f3c98d','#ffd7e3','#ffffff'];
+
+  function launchConfetti(){
+    if(reduceMotion) return;
+    const count = 46;
+    for(let i=0;i<count;i++){
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      const size = 6 + Math.random()*7;
+      piece.style.width = size + 'px';
+      piece.style.height = (size*0.4 + Math.random()*6) + 'px';
+      piece.style.left = Math.random()*100 + 'vw';
+      piece.style.background = confettiColors[Math.floor(Math.random()*confettiColors.length)];
+      const duration = 2.4 + Math.random()*1.6;
+      piece.style.animationDuration = duration + 's';
+      piece.style.animationDelay = (Math.random()*0.3) + 's';
+      effectsLayer.appendChild(piece);
+      setTimeout(()=> piece.remove(), (duration+0.3)*1000);
+    }
+  }
+
+  function burstHearts(cx, cy, count){
+    if(reduceMotion) count = Math.min(count, 6);
+    for(let i=0;i<count;i++){
+      const h = document.createElement('span');
+      h.className = 'burst-heart';
+      h.textContent = heartEmojis[Math.floor(Math.random()*heartEmojis.length)];
+      const angle = Math.random()*Math.PI*2;
+      const dist = 60 + Math.random()*120;
+      h.style.setProperty('--bx', Math.cos(angle)*dist + 'px');
+      h.style.setProperty('--by', Math.sin(angle)*dist - 40 + 'px');
+      h.style.left = cx + 'px';
+      h.style.top = cy + 'px';
+      effectsLayer.appendChild(h);
+      setTimeout(()=> h.remove(), 1000);
+    }
+  }
+
+  /* ==========================================================
+     6) KALENDÁŘ — VÝBĚR DATA
+  ========================================================== */
+  const monthNames = ['Leden','Únor','Březen','Duben','Květen','Červen','Červenec','Srpen','Září','Říjen','Listopad','Prosinec'];
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  let viewYear = today.getFullYear();
+  let viewMonth = today.getMonth();
+  let selectedDate = null; // {y,m,d}
+
+  const calDays = document.getElementById('calDays');
+  const calMonthLabel = document.getElementById('calMonthLabel');
+  const prevMonthBtn = document.getElementById('prevMonth');
+  const nextMonthBtn = document.getElementById('nextMonth');
+  const dateNextBtn = document.getElementById('dateNext');
+
+  function renderCalendar(){
+    calMonthLabel.textContent = monthNames[viewMonth] + ' ' + viewYear;
+    calDays.innerHTML = '';
+
+    // pondělí = 0 ... neděle = 6
+    const firstDay = new Date(viewYear, viewMonth, 1);
+    let startOffset = (firstDay.getDay() + 6) % 7;
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+    for(let i=0;i<startOffset;i++){
+      const empty = document.createElement('div');
+      empty.className = 'day empty';
+      calDays.appendChild(empty);
+    }
+
+    for(let d=1; d<=daysInMonth; d++){
+      const cell = document.createElement('div');
+      cell.className = 'day';
+      cell.textContent = d;
+      const cellDate = new Date(viewYear, viewMonth, d);
+      cellDate.setHours(0,0,0,0);
+
+      if(cellDate < today){
+        cell.classList.add('past');
+      }else{
+        if(cellDate.getTime() === today.getTime()) cell.classList.add('today');
+        if(selectedDate && selectedDate.y===viewYear && selectedDate.m===viewMonth && selectedDate.d===d){
+          cell.classList.add('selected');
+        }
+        cell.addEventListener('click', ()=>{
+          selectedDate = {y:viewYear, m:viewMonth, d:d};
+          vibe(12);
+          renderCalendar();
+          dateNextBtn.disabled = false;
+        });
+      }
+      calDays.appendChild(cell);
+    }
+
+    // omezení navigace: nepovolit měsíce v minulosti, max 6 měsíců dopředu
+    const isCurrentMonth = (viewYear === today.getFullYear() && viewMonth === today.getMonth());
+    prevMonthBtn.disabled = isCurrentMonth;
+    const maxAhead = new Date(today.getFullYear(), today.getMonth()+6, 1);
+    const viewing = new Date(viewYear, viewMonth, 1);
+    nextMonthBtn.disabled = viewing >= maxAhead;
+  }
+
+  prevMonthBtn.addEventListener('click', ()=>{
+    viewMonth--;
+    if(viewMonth < 0){ viewMonth = 11; viewYear--; }
+    renderCalendar();
+  });
+  nextMonthBtn.addEventListener('click', ()=>{
+    viewMonth++;
+    if(viewMonth > 11){ viewMonth = 0; viewYear++; }
+    renderCalendar();
+  });
+  renderCalendar();
+
+  document.getElementById('dateBack').addEventListener('click', ()=> goTo('question'));
+  dateNextBtn.addEventListener('click', ()=>{
+    if(!selectedDate) return;
+    goTo('time');
+  });
+
+  /* ==========================================================
+     7) VÝBĚR ČASU — VOLNÝ VÝBĚR
+     Hlavní zdroj pravdy je <input type="time">, takže lze zvolit
+     naprosto libovolný čas. Pilulky jsou jen rychlé zkratky, které
+     tuto hodnotu předvyplní - nejde o uzavřený seznam možností.
+  ========================================================== */
+  const quickTimes = ['16:00','17:00','18:00','19:00','20:00'];
+  const timeGrid = document.getElementById('timeGrid');
+  const timeInput = document.getElementById('timeInput');
+  const timeDisplay = document.getElementById('timeDisplay');
+  const timeNextBtn = document.getElementById('timeNext');
+  let selectedTime = null;
+
+  function formatTimeLabel(t){
+    // "18:00" -> "18:00" (necháváme 24h formát, srozumitelný a jednoznačný)
+    return t;
+  }
+
+  function applyTime(t, fromPill){
+    selectedTime = t;
+    timeInput.value = t;
+    timeDisplay.textContent = 'Vaše rande začíná v ' + formatTimeLabel(t);
+    timeDisplay.classList.add('picked');
+    timeNextBtn.disabled = false;
+    // zvýrazni odpovídající pilulku, pokud existuje, jinak zruš zvýraznění všech
+    document.querySelectorAll('.time-pill').forEach(p=>{
+      p.classList.toggle('selected', p.dataset.time === t);
+    });
+    vibe(12);
+  }
+
+  quickTimes.forEach(t=>{
+    const pill = document.createElement('div');
+    pill.className = 'time-pill';
+    pill.textContent = t;
+    pill.dataset.time = t;
+    pill.addEventListener('click', ()=> applyTime(t, true));
+    timeGrid.appendChild(pill);
+  });
+
+  // libovolná ruční volba přes nativní time picker telefonu
+  timeInput.addEventListener('input', ()=>{
+    if(timeInput.value) applyTime(timeInput.value, false);
+  });
+
+  document.getElementById('timeBack').addEventListener('click', ()=> goTo('date'));
+  timeNextBtn.addEventListener('click', ()=>{
+    if(!selectedTime) return;
+    goTo('activity');
+  });
+
+  /* ==========================================================
+     8) VÝBĚR AKTIVITY
+  ========================================================== */
+  const activities = [
+    {icon:'🍽️', label:'Večeře'},
+    {icon:'🌅', label:'Západ slunce'},
+    {icon:'🎬', label:'Film'},
+    {icon:'🛼', label:'Kolečkové brusle'},
+    {icon:'🚶', label:'Procházka'},
+    {icon:'🍕', label:'Pizza večer'},
+    {icon:'☕', label:'Kavárna'},
+    {icon:'🎳', label:'Bowling'},
+    {icon:'🎮', label:'Hraní her spolu'},
+    {icon:'🍦', label:'Zmrzlina'},
+    {icon:'🚗', label:'Výlet autem'},
+    {icon:'🧺', label:'Piknik'},
+  ];
+  const activityGrid = document.getElementById('activityGrid');
+  const actNextBtn = document.getElementById('actNext');
+  let selectedActivity = null;
+
+  activities.forEach(a=>{
+    const card = document.createElement('div');
+    card.className = 'activity-card';
+    card.innerHTML = '<span class="emoji">'+a.icon+'</span><span class="label">'+a.label+'</span>';
+    card.addEventListener('click', ()=>{
+      document.querySelectorAll('.activity-card').forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedActivity = a;
+      vibe(12);
+      actNextBtn.disabled = false;
+    });
+    activityGrid.appendChild(card);
+  });
+
+  document.getElementById('actBack').addEventListener('click', ()=> goTo('time'));
+  actNextBtn.addEventListener('click', ()=>{
+    if(!selectedActivity) return;
+    goTo('confirm');
+  });
+
+  document.getElementById('confirmBack').addEventListener('click', ()=> goTo('activity'));
+
+  /* ==========================================================
+     9) FINÁLNÍ POTVRZENÍ — VOSKOVÁ PEČEŤ
+  ========================================================== */
+  const sealBtn = document.getElementById('sealBtn');
+  const confirmMessages = [
+    '🥹 Už se nemůžu dočkat.',
+    '❤️ Bude to ten nejhezčí den.',
+    '💖 Miluji tě.'
+  ];
+
+  /* ==========================================================
+     Web3Forms — tiché odeslání shrnutí na e-mail hned po potvrzení.
+     Žádná mailová appka se neotevírá, žádné další potvrzování,
+     jen fetch na pozadí. Pokud selže (např. bez připojení),
+     appka to nijak neblokuje - uživatelka svůj výsledek vidí
+     vždy v souhrnu na obrazovce.
+  ========================================================== */
+  const WEB3FORMS_ACCESS_KEY = '48f9b1aa-474e-4616-b3b8-8f80ef532948';
+
+  function sendSummaryEmail(dateLabel, time, activity){
+    try{
+      fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_ACCESS_KEY,
+          subject: '❤️ Odpověděla ANO! Naše rande je naplánované',
+          from_name: 'Romantické rande - odpověď',
+          date: dateLabel,
+          time: time,
+          activity: activity,
+          message: 'Vybrala datum: ' + dateLabel + '\nČas: ' + time + '\nAktivita: ' + activity
+        })
+      }).catch(()=>{ /* tichý fail - shrnutí je vždy vidět i v appce */ });
+    }catch(e){ /* fetch nemusí být dostupný v některých sandboxovaných náhledech */ }
+  }
+
+  sealBtn.addEventListener('click', function(){
+    sealBtn.classList.add('stamping');
+    vibe([30,50,30,50,60]);
+    burstHearts(window.innerWidth/2, window.innerHeight/2, 22);
+    launchConfetti();
+
+    setTimeout(()=>{
+      // uložení výběru
+      const dateObj = new Date(selectedDate.y, selectedDate.m, selectedDate.d);
+      const dateLabel = dateObj.toLocaleDateString('cs-CZ', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+
+      storage.set('nase-rande', {
+        date: dateLabel,
+        time: selectedTime,
+        activity: selectedActivity.label,
+        icon: selectedActivity.icon,
+        savedAt: new Date().toISOString()
+      });
+
+      // odeslat shrnutí na e-mail hned, jak dokliká
+      sendSummaryEmail(dateLabel, selectedTime, selectedActivity.icon + ' ' + selectedActivity.label);
+
+      document.getElementById('summaryMsg').textContent =
+        confirmMessages[Math.floor(Math.random()*confirmMessages.length)];
+      document.getElementById('sumDate').textContent = dateLabel;
+      document.getElementById('sumTime').textContent = selectedTime;
+      document.getElementById('sumActivity').textContent = selectedActivity.icon + ' ' + selectedActivity.label;
+
+      goTo('summary');
+    }, 550);
+  });
+
+  document.getElementById('restartBtn').addEventListener('click', ()=>{
+    goTo('date');
+  });
+
+  /* ==========================================================
+     10) OBNOVENÍ ULOŽENÉHO VÝBĚRU (pokud stránku znovu otevře)
+  ========================================================== */
+  window.addEventListener('load', function(){
+    const saved = storage.get('nase-rande');
+    if(saved && saved.date && saved.time && saved.activity){
+      // jen tichá informace v konzoli, appka vždy začíná otázkou pro efekt překvapení
+      console.log('Nalezeno dříve uložené rande:', saved);
+    }
+  });
+
+})();
+</script>
+</body>
+</html>
